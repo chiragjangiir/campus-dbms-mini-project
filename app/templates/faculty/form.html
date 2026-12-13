@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Faculty' if faculty else 'Add Faculty' }}{% endblock %}
+{% block page_kicker %}Faculty Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 fw-bold mb-0">{{ 'Edit Faculty: ' + faculty.employee_code if faculty else 'Add Faculty Member' }}</h1>
+  <a href="{{ url_for('faculty.list_faculty') }}" class="btn btn-outline-secondary btn-sm">Back to Directory</a>
+</div>
+
+<div class="registry-card">
+  <div class="registry-card-body">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="row g-3">
+        {% if not faculty %}
+        <div class="col-md-4">
+          <label for="employee_code" class="form-label">Employee Code *</label>
+          <input type="text" class="form-control font-mono" id="employee_code" name="employee_code" required placeholder="e.g. FAC105">
+        </div>
+        {% endif %}
+        <div class="col-md-4">
+          <label for="first_name" class="form-label">First Name *</label>
+          <input type="text" class="form-control" id="first_name" name="first_name" value="{{ faculty.first_name if faculty else '' }}" required>
+        </div>
+        <div class="col-md-4">
+          <label for="last_name" class="form-label">Last Name *</label>
+          <input type="text" class="form-control" id="last_name" name="last_name" value="{{ faculty.last_name if faculty else '' }}" required>
+        </div>
+        <div class="col-md-6">
+          <label for="email" class="form-label">Institutional Email *</label>
+          <input type="email" class="form-control" id="email" name="email" value="{{ faculty.email if faculty else '' }}" required>
+        </div>
+        <div class="col-md-6">
+          <label for="phone" class="form-label">Phone</label>
+          <input type="text" class="form-control" id="phone" name="phone" value="{{ faculty.phone if faculty else '' }}">
+        </div>
+        <div class="col-md-4">
+          <label for="designation" class="form-label">Designation *</label>
+          <input type="text" class="form-control" id="designation" name="designation" value="{{ faculty.designation if faculty else 'Assistant Professor' }}" required>
+        </div>
+        <div class="col-md-4">
+          <label for="department_id" class="form-label">Department *</label>
+          <select class="form-select" id="department_id" name="department_id" required>
+            {% for d in departments %}
+            <option value="{{ d.id }}" {% if faculty and faculty.department_id == d.id %}selected{% endif %}>{{ d.code }} — {{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if faculty %}
+        <div class="col-md-4 d-flex align-items-end">
+          <div class="form-check mb-2">
+            <input type="checkbox" class="form-check-input" id="is_active" name="is_active" {% if faculty.is_active %}checked{% endif %}>
+            <label class="form-check-label" for="is_active">Active Faculty Account</label>
+          </div>
+        </div>
+        {% else %}
+        <div class="col-md-4">
+          <label for="joining_date" class="form-label">Joining Date</label>
+          <input type="date" class="form-control" id="joining_date" name="joining_date">
+        </div>
+        <div class="col-12"><hr class="my-2"></div>
+        <div class="col-md-6">
+          <label for="username" class="form-label">Login Username (defaults to Employee Code)</label>
+          <input type="text" class="form-control font-mono" id="username" name="username" placeholder="Optional">
+        </div>
+        <div class="col-md-6">
+          <label for="password" class="form-label">Initial Password *</label>
+          <input type="password" class="form-control" id="password" name="password" required minlength="8" placeholder="Min 8 chars, letters + numbers">
+        </div>
+        {% endif %}
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">{{ 'Save Changes' if faculty else 'Add Faculty' }}</button>
+        <a href="{{ url_for('faculty.list_faculty') }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_kicker %}Institutional Overview{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Academic Registry Dashboard</h1>
+    <p class="text-muted mb-0">
+      Active Term:
+      {% if current_semester %}
+        <span class="fw-semibold text-dark">{{ current_semester.name }}</span> (<code class="small">{{ current_semester.code }}</code>)
+      {% else %}
+        <span class="text-warning">No active semester configured</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('students.create_student') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-person-plus me-1"></i>Register Student
+    </a>
+    <a href="{{ url_for('reports.index') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-bar-chart-line me-1"></i>View Reports
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-tile">
+      <div class="stat-label">Active Students</div>
+      <div class="stat-value">{{ stats.students }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-tile">
+      <div class="stat-label">Active Faculty</div>
+      <div class="stat-value">{{ stats.faculty }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-tile">
+      <div class="stat-label">Courses / Offerings</div>
+      <div class="stat-value">{{ stats.courses }} <span class="fs-6 text-muted fw-normal">/ {{ stats.offerings }}</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-tile">
+      <div class="stat-label">Active Enrollments</div>
+      <div class="stat-value">{{ stats.enrollments }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="registry-card h-100">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Department Student Distribution</span>
+        <a href="{{ url_for('courses.list_courses') }}" class="btn btn-sm btn-outline-secondary">Manage Departments</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Department</th>
+              <th class="text-end">Active Students</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for code, name, count in dept_distribution %}
+            <tr>
+              <td class="font-mono fw-semibold">{{ code }}</td>
+              <td>{{ name }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ count }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-4">No departments found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="registry-card h-100">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Recent Audit Trail</span>
+        <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-outline-secondary">Full Log</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Entity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in recent_audits %}
+            <tr>
+              <td class="font-mono small text-muted">{{ log.created_at.strftime('%m-%d %H:%M') }}</td>
+              <td>{{ log.username }}</td>
+              <td><span class="badge bg-light text-dark border">{{ log.action }}</span></td>
+              <td class="small">{{ log.entity_type }}{% if log.entity_id %} #{{ log.entity_id }}{% endif %}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No audit events recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

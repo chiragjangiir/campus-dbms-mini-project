@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ faculty.full_name }}{% endblock %}
+{% block page_kicker %}Faculty Profile{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ faculty.full_name }}</h1>
+    <p class="text-muted mb-0"><code class="fw-semibold">{{ faculty.employee_code }}</code> &middot; {{ faculty.designation }} &middot; {{ faculty.department.name }}</p>
+  </div>
+  {% if current_user.has_role('admin') %}
+  <a href="{{ url_for('faculty.edit_faculty', faculty_id=faculty.id) }}" class="btn btn-sm btn-outline-primary">Edit Faculty</a>
+  {% endif %}
+</div>
+
+<div class="registry-card mb-4">
+  <div class="registry-card-header"><span class="fw-semibold">Assigned Course Offerings &amp; Student Lists</span></div>
+  <div class="registry-card-body">
+    {% for off in offerings %}
+      <div class="border rounded p-3 mb-3" style="border-color: var(--border-hairline) !important;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <span class="font-mono fw-bold">{{ off.course.code }}</span> — {{ off.course.title }}
+            <span class="badge bg-light text-dark border ms-1">Sec {{ off.section }}</span>
+            <span class="badge bg-light text-dark border ms-1">{{ off.semester.code }}</span>
+          </div>
+          <a href="{{ url_for('courses.manage_enrollments', offering_id=off.id) }}" class="btn btn-sm btn-outline-secondary">Manage Roster</a>
+        </div>
+        {% set enrs = offering_students.get(off.id, []) %}
+        <div class="small text-muted">
+          Enrolled Students ({{ enrs|length }}):
+          {% for e in enrs %}
+            <a href="{{ url_for('students.view_student', student_id=e.student.id) }}" class="badge bg-light text-dark text-decoration-none border me-1">{{ e.student.roll_number }} {{ e.student.full_name }}</a>
+          {% else %}
+            None yet.
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted mb-0">No course offerings assigned.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

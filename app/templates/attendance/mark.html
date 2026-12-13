@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+{% block page_kicker %}Daily Attendance Entry{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Mark Class Attendance</h1>
+    <p class="text-muted mb-0">Duplicate entries for the same student and date are blocked at the database level.</p>
+  </div>
+  <a href="{{ url_for('attendance.index') }}" class="btn btn-outline-secondary btn-sm">Back to Summary</a>
+</div>
+
+<div class="registry-card mb-3">
+  <div class="registry-card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-md-6">
+        <label for="offering_id" class="form-label small fw-semibold">Course Offering</label>
+        <select id="offering_id" name="offering_id" class="form-select" required>
+          {% for off in offerings %}
+            <option value="{{ off.id }}" {% if selected_offering and selected_offering.id == off.id %}selected{% endif %}>
+              {{ off.course.code }} (Sec {{ off.section }}) — {{ off.course.title }} [{{ off.semester.code }}]
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label for="attendance_date" class="form-label small fw-semibold">Class Date</label>
+        <input type="date" id="attendance_date" name="attendance_date" class="form-control" value="{{ att_date.isoformat() }}" required>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-primary w-100">Load Roster</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if selected_offering %}
+<div class="registry-card">
+  <div class="registry-card-header">
+    <div>
+      <span class="fw-semibold">{{ selected_offering.course.code }} — {{ att_date.isoformat() }}</span>
+      {% if existing_map %}
+        <span class="badge bg-warning text-dark ms-2">Already Recorded</span>
+      {% endif %}
+    </div>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Quick mark all">
+      <button type="button" class="btn btn-outline-success" data-mark-all="present">All Present</button>
+      <button type="button" class="btn btn-outline-danger" data-mark-all="absent">All Absent</button>
+    </div>
+  </div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="offering_id" value="{{ selected_offering.id }}">
+    <input type="hidden" name="attendance_date" value="{{ att_date.isoformat() }}">
+    <div class="table-responsive">
+      <table class="table table-registry">
+        <thead>
+          <tr>
+            <th>Roll Number</th>
+            <th>Student Name</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for enr in enrollments %}
+          {% set current_st = existing_map.get(enr.id, 'present') %}
+          <tr>
+            <td class="font-mono fw-semibold">{{ enr.student.roll_number }}</td>
+            <td>{{ enr.student.full_name }}</td>
+            <td>
+              <div class="d-flex flex-wrap gap-3">
+                {% for st in ['present', 'absent', 'late', 'excused'] %}
+                <div class="form-check form-check-inline mb-0">
+                  <input class="form-check-input" type="radio" name="status_{{ enr.id }}" id="s_{{ enr.id }}_{{ st }}" value="{{ st }}" {% if current_st == st %}checked{% endif %}>
+                  <label class="form-check-label text-capitalize small" for="s_{{ enr.id }}_{{ st }}">{{ st }}</label>
+                </div>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="text-center text-muted py-4">No enrolled students in this offering.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if enrollments %}
+    <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-color: var(--border-hairline) !important;">
+      {% if existing_map %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="allow_overwrite" name="allow_overwrite" value="1">
+        <label class="form-check-label small" for="allow_overwrite">Update existing attendance records for this date</label>
+      </div>
+      {% else %}
+      <div></div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary">Save Attendance</button>
+    </div>
+    {% endif %}
+  </form>
+</div>
+{% endif %}
+{% endblock %}

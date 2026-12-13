@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_kicker %}Account &amp; Security{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Account Profile</h1>
+    <p class="text-muted mb-0">Manage your CampusDB credentials and view account metadata.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="registry-card">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Account Details</span>
+        <span class="badge-role text-uppercase">{{ current_user.role_name }}</span>
+      </div>
+      <div class="registry-card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-4 text-muted">Username</dt>
+          <dd class="col-sm-8 font-mono">{{ current_user.username }}</dd>
+          <dt class="col-sm-4 text-muted">Email</dt>
+          <dd class="col-sm-8">{{ current_user.email }}</dd>
+          <dt class="col-sm-4 text-muted">Display Name</dt>
+          <dd class="col-sm-8">{{ current_user.display_name }}</dd>
+          <dt class="col-sm-4 text-muted">Status</dt>
+          <dd class="col-sm-8">
+            <span class="badge bg-{{ 'success' if current_user.is_active else 'secondary' }}">
+              {{ 'Active' if current_user.is_active else 'Inactive' }}
+            </span>
+          </dd>
+          <dt class="col-sm-4 text-muted">Last Login</dt>
+          <dd class="col-sm-8 font-mono small">{{ current_user.last_login_at.strftime('%Y-%m-%d %H:%M') if current_user.last_login_at else 'First session' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="registry-card">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Change Password</span>
+      </div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('auth.profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="current_password" class="form-label">Current Password</label>
+            <input type="password" class="form-control" id="current_password" name="current_password" required>
+          </div>
+          <div class="mb-3">
+            <label for="new_password" class="form-label">New Password</label>
+            <input type="password" class="form-control" id="new_password" name="new_password" required minlength="8">
+            <div class="form-text">Minimum 8 characters, including at least one letter and one number.</div>
+          </div>
+          <div class="mb-3">
+            <label for="confirm_password" class="form-label">Confirm New Password</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required minlength="8">
+          </div>
+          <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

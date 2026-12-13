@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Enrollments — {{ offering.course.code }}{% endblock %}
+{% block page_kicker %}Course Roster{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ offering.course.code }} — {{ offering.course.title }}</h1>
+    <p class="text-muted mb-0">
+      Section <code class="fw-semibold">{{ offering.section }}</code> &middot;
+      Semester <code class="fw-semibold">{{ offering.semester.code }}</code> &middot;
+      Faculty: {{ offering.faculty.full_name }}
+    </p>
+  </div>
+  <a href="{{ url_for('courses.list_courses') }}" class="btn btn-outline-secondary btn-sm">Back to Courses</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="registry-card">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Enrolled Students ({{ enrollments|length }} / {{ offering.max_capacity }})</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Roll Number</th>
+              <th>Student Name</th>
+              <th>Department</th>
+              <th>Status</th>
+              {% if current_user.has_role('admin') %}<th class="text-end">Action</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in enrollments %}
+            <tr>
+              <td class="font-mono fw-semibold">{{ e.student.roll_number }}</td>
+              <td><a href="{{ url_for('students.view_student', student_id=e.student.id) }}" class="text-decoration-none">{{ e.student.full_name }}</a></td>
+              <td class="font-mono">{{ e.student.department.code }}</td>
+              <td><span class="badge bg-{{ 'success' if e.status == 'enrolled' else 'secondary' }}">{{ e.status|capitalize }}</span></td>
+              {% if current_user.has_role('admin') %}
+              <td class="text-end">
+                {% if e.status == 'enrolled' %}
+                <form method="post" action="{{ url_for('courses.drop_enrollment', enrollment_id=e.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Drop</button>
+                </form>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No students enrolled yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% if current_user.has_role('admin') %}
+  <div class="col-lg-4">
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Enroll Student</span></div>
+      <div class="registry-card-body">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="student_id" class="form-label small">Select Active Student</label>
+            <select id="student_id" name="student_id" class="form-select" required>
+              <option value="">-- Choose student --</option>
+              {% for s in available_students %}
+                <option value="{{ s.id }}">{{ s.roll_number }} — {{ s.full_name }} ({{ s.department.code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Enroll Student</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

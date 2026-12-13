@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Courses &amp; Offerings{% endblock %}
+{% block page_kicker %}Curriculum &amp; Enrollments{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Departments, Courses &amp; Offerings</h1>
+    <p class="text-muted mb-0">Manage academic departments, course catalog, semester offerings, and student enrollments.</p>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="registry-card mb-4">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Active Course Offerings</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th>Semester</th>
+              <th>Sec</th>
+              <th>Faculty</th>
+              <th class="text-end">Enrolled / Cap</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for off in offerings %}
+            <tr>
+              <td>
+                <span class="font-mono fw-semibold">{{ off.course.code }}</span>
+                <div class="small text-muted">{{ off.course.title }}</div>
+              </td>
+              <td class="font-mono small">{{ off.semester.code }}</td>
+              <td>{{ off.section }}</td>
+              <td>{{ off.faculty.full_name }}</td>
+              <td class="text-end tabular-nums">{{ enrollment_counts.get(off.id, 0) }} / {{ off.max_capacity }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('courses.manage_enrollments', offering_id=off.id) }}" class="btn btn-sm btn-outline-primary">Roster</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No course offerings found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="registry-card">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Course Catalog</span>
+        <form method="get" class="d-flex gap-2">
+          <select name="department_id" class="form-select form-select-sm" aria-label="Filter courses by department" onchange="this.form.submit()">
+            <option value="">All Departments</option>
+            {% for d in departments %}
+              <option value="{{ d.id }}" {% if dept_id == d.id %}selected{% endif %}>{{ d.code }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Title</th>
+              <th>Dept</th>
+              <th>Type</th>
+              <th class="text-end">Credits</th>
+              <th class="text-end">Sem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in courses %}
+            <tr>
+              <td class="font-mono fw-semibold">{{ c.code }}</td>
+              <td>{{ c.title }}</td>
+              <td class="font-mono">{{ c.department.code }}</td>
+              <td class="text-capitalize">{{ c.course_type }}</td>
+              <td class="text-end tabular-nums">{{ c.credits }}</td>
+              <td class="text-end tabular-nums">{{ c.semester_level }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No courses found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if current_user.has_role('admin') %}
+    <div class="registry-card mb-4">
+      <div class="registry-card-header"><span class="fw-semibold">Create Course Offering</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('courses.create_offering') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label for="off_course" class="form-label small">Course</label>
+            <select id="off_course" name="course_id" class="form-select form-select-sm" required>
+              {% for c in courses %}<option value="{{ c.id }}">{{ c.code }} — {{ c.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="off_sem" class="form-label small">Semester</label>
+            <select id="off_sem" name="semester_id" class="form-select form-select-sm" required>
+              {% for s in semesters %}<option value="{{ s.id }}">{{ s.code }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="off_fac" class="form-label small">Assigned Faculty</label>
+            <select id="off_fac" name="faculty_id" class="form-select form-select-sm" required>
+              {% for f in faculty_list %}<option value="{{ f.id }}">{{ f.full_name }} ({{ f.department.code }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="off_sec" class="form-label small">Section</label>
+              <input type="text" id="off_sec" name="section" class="form-control form-control-sm" value="A" required>
+            </div>
+            <div class="col-6">
+              <label for="off_cap" class="form-label small">Max Capacity</label>
+              <input type="number" id="off_cap" name="max_capacity" class="form-control form-control-sm" value="60" min="1" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Create Offering</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="registry-card mb-4">
+      <div class="registry-card-header"><span class="fw-semibold">Add Catalog Course</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('courses.create_course') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2 mb-2">
+            <div class="col-5">
+              <label for="c_code" class="form-label small">Code</label>
+              <input type="text" id="c_code" name="code" class="form-control form-control-sm font-mono" required placeholder="CS305">
+            </div>
+            <div class="col-7">
+              <label for="c_dept" class="form-label small">Department</label>
+              <select id="c_dept" name="department_id" class="form-select form-select-sm" required>
+                {% for d in departments %}<option value="{{ d.id }}">{{ d.code }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label for="c_title" class="form-label small">Course Title</label>
+            <input type="text" id="c_title" name="title" class="form-control form-control-sm" required placeholder="Database Management Systems">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <label for="c_cred" class="form-label small">Credits</label>
+              <input type="number" id="c_cred" name="credits" class="form-control form-control-sm" value="4" min="1" max="10" required>
+            </div>
+            <div class="col-4">
+              <label for="c_sem" class="form-label small">Sem</label>
+              <input type="number" id="c_sem" name="semester_level" class="form-control form-control-sm" value="5" min="1" max="12" required>
+            </div>
+            <div class="col-4">
+              <label for="c_type" class="form-label small">Type</label>
+              <select id="c_type" name="course_type" class="form-select form-select-sm">
+                <option value="core">Core</option>
+                <option value="elective">Elective</option>
+                <option value="lab">Lab</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Add Course</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Add Department</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('courses.create_department') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label for="d_code" class="form-label small">Code</label>
+              <input type="text" id="d_code" name="code" class="form-control form-control-sm font-mono" required placeholder="IT">
+            </div>
+            <div class="col-8">
+              <label for="d_name" class="form-label small">Name</label>
+              <input type="text" id="d_name" name="name" class="form-control form-control-sm" required placeholder="Information Technology">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="d_bldg" class="form-label small">Building</label>
+            <input type="text" id="d_bldg" name="building" class="form-control form-control-sm" value="Main Academic Block">
+          </div>
+          <button type="submit" class="btn btn-outline-primary btn-sm w-100">Create Department</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

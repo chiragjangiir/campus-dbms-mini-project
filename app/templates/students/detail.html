@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ student.roll_number }} — Profile{% endblock %}
+{% block page_kicker %}Student Academic Record{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ student.full_name }}</h1>
+    <p class="text-muted mb-0">
+      <code class="fw-semibold">{{ student.roll_number }}</code> &middot;
+      {{ student.department.name }} &middot; {{ student.program.name }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.has_role('admin') %}
+      <a href="{{ url_for('students.edit_student', student_id=student.id) }}" class="btn btn-sm btn-outline-primary">Edit Profile</a>
+      <form method="post" action="{{ url_for('students.deactivate_student', student_id=student.id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-outline-{{ 'danger' if student.status == 'active' else 'success' }}">
+          {{ 'Deactivate' if student.status == 'active' else 'Reactivate' }}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="registry-card h-100">
+      <div class="registry-card-header"><span class="fw-semibold">Metadata</span></div>
+      <div class="registry-card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-muted">Email</dt><dd class="col-7">{{ student.email }}</dd>
+          <dt class="col-5 text-muted">Phone</dt><dd class="col-7">{{ student.phone or '-' }}</dd>
+          <dt class="col-5 text-muted">Semester</dt><dd class="col-7">{{ student.current_semester }}</dd>
+          <dt class="col-5 text-muted">Batch</dt><dd class="col-7">{{ student.admission_year }}</dd>
+          <dt class="col-5 text-muted">Status</dt>
+          <dd class="col-7"><span class="badge bg-{{ 'success' if student.status == 'active' else 'secondary' }}">{{ student.status|capitalize }}</span></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="registry-card h-100">
+      <div class="registry-card-header"><span class="fw-semibold">Enrollment &amp; Attendance Summary</span></div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th>Semester</th>
+              <th class="text-end">Attended / Total</th>
+              <th class="text-end">Percentage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in attendance_rows %}
+            <tr>
+              <td>
+                <span class="font-mono fw-semibold">{{ row.enrollment.offering.course.code }}</span>
+                <div class="small text-muted">{{ row.enrollment.offering.course.title }}</div>
+              </td>
+              <td class="font-mono small">{{ row.enrollment.offering.semester.code }}</td>
+              <td class="text-end tabular-nums">{{ row.attended }} / {{ row.total }}</td>
+              <td class="text-end tabular-nums">
+                <span class="badge bg-{{ 'danger' if row.total > 0 and row.percentage < 75 else 'success' }}">
+                  {{ row.percentage }}%
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No enrollments found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="registry-card">
+  <div class="registry-card-header"><span class="fw-semibold">Examination Results</span></div>
+  <div class="table-responsive">
+    <table class="table table-registry">
+      <thead>
+        <tr>
+          <th>Examination</th>
+          <th>Course</th>
+          <th>Assessment</th>
+          <th class="text-end">Score</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in marks_records %}
+        <tr>
+          <td>{{ m.assessment.examination.name }}</td>
+          <td class="font-mono">{{ m.assessment.offering.course.code }}</td>
+          <td>{{ m.assessment.title }}</td>
+          <td class="text-end tabular-nums">{{ m.marks_obtained }} / {{ m.assessment.max_marks }}</td>
+          <td><span class="badge bg-primary">{{ m.grade }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No examination marks recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

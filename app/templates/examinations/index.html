@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}Examinations &amp; Marks{% endblock %}
+{% block page_kicker %}Assessments &amp; Grading{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Examinations &amp; Results</h1>
+    <p class="text-muted mb-0">Manage examination cycles, assessment papers, marks validation, and grade computation.</p>
+  </div>
+</div>
+
+{% if is_student %}
+<div class="registry-card mb-4">
+  <div class="registry-card-header"><span class="fw-semibold">Published Examination Results</span></div>
+  <div class="table-responsive">
+    <table class="table table-registry">
+      <thead>
+        <tr>
+          <th>Examination</th>
+          <th>Course</th>
+          <th>Assessment</th>
+          <th class="text-end">Marks Obtained</th>
+          <th class="text-end">Max Marks</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in marks_records %}
+        <tr>
+          <td>{{ m.assessment.examination.name }}</td>
+          <td class="font-mono fw-semibold">{{ m.assessment.offering.course.code }}</td>
+          <td>{{ m.assessment.title }}</td>
+          <td class="text-end tabular-nums">{{ m.marks_obtained }}</td>
+          <td class="text-end tabular-nums">{{ m.assessment.max_marks }}</td>
+          <td><span class="badge bg-{{ 'danger' if m.grade == 'F' else 'primary' }}">{{ m.grade }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No published examination results available yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="registry-card mb-4">
+      <div class="registry-card-header"><span class="fw-semibold">Assessments &amp; Marks Entry</span></div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Examination</th>
+              <th>Course</th>
+              <th>Assessment</th>
+              <th class="text-end">Max / Pass</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in assessments %}
+            <tr>
+              <td>{{ a.examination.name }}</td>
+              <td class="font-mono fw-semibold">{{ a.offering.course.code }} ({{ a.offering.section }})</td>
+              <td>{{ a.title }}</td>
+              <td class="text-end tabular-nums">{{ a.max_marks|int }} / {{ a.passing_marks|int }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('examinations.enter_marks', assessment_id=a.id) }}" class="btn btn-sm btn-outline-primary">Enter Marks</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No assessments created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Examination Cycles</span></div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Semester</th>
+              <th>Status</th>
+              {% if current_user.has_role('admin') %}<th class="text-end">Action</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for ex in exams %}
+            <tr>
+              <td class="fw-medium">{{ ex.name }}</td>
+              <td class="text-capitalize">{{ ex.exam_type.replace('_', ' ') }}</td>
+              <td class="font-mono small">{{ ex.semester.code }}</td>
+              <td>
+                <span class="badge bg-{{ 'success' if ex.is_published else 'secondary' }}">
+                  {{ 'Published' if ex.is_published else 'Draft' }}
+                </span>
+              </td>
+              {% if current_user.has_role('admin') %}
+              <td class="text-end">
+                <form method="post" action="{{ url_for('examinations.toggle_publish', exam_id=ex.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    {{ 'Unpublish' if ex.is_published else 'Publish' }}
+                  </button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="registry-card mb-4">
+      <div class="registry-card-header"><span class="fw-semibold">Add Assessment</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('examinations.create_assessment') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label for="a_exam" class="form-label small">Examination</label>
+            <select id="a_exam" name="examination_id" class="form-select form-select-sm" required>
+              {% for ex in exams %}<option value="{{ ex.id }}">{{ ex.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="a_off" class="form-label small">Course Offering</label>
+            <select id="a_off" name="offering_id" class="form-select form-select-sm" required>
+              {% for off in offerings %}<option value="{{ off.id }}">{{ off.course.code }} ({{ off.section }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="a_title" class="form-label small">Assessment Title</label>
+            <input type="text" id="a_title" name="title" class="form-control form-control-sm" required placeholder="Mid-Term Theory">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <label for="a_max" class="form-label small">Max</label>
+              <input type="number" step="0.5" id="a_max" name="max_marks" class="form-control form-control-sm" value="50" required>
+            </div>
+            <div class="col-4">
+              <label for="a_pass" class="form-label small">Pass</label>
+              <input type="number" step="0.5" id="a_pass" name="passing_marks" class="form-control form-control-sm" value="20" required>
+            </div>
+            <div class="col-4">
+              <label for="a_wt" class="form-label small">Weight %</label>
+              <input type="number" step="1" id="a_wt" name="weightage_percent" class="form-control form-control-sm" value="30" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Create Assessment</button>
+        </form>
+      </div>
+    </div>
+
+    {% if current_user.has_role('admin') %}
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Create Examination Cycle</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('examinations.create_examination') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label for="ex_name" class="form-label small">Name</label>
+            <input type="text" id="ex_name" name="name" class="form-control form-control-sm" required placeholder="End-Term Odd 2026">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label for="ex_type" class="form-label small">Type</label>
+              <select id="ex_type" name="exam_type" class="form-select form-select-sm">
+                <option value="mid_term">Mid Term</option>
+                <option value="end_term">End Term</option>
+                <option value="quiz">Quiz</option>
+                <option value="practical">Practical</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label for="ex_sem" class="form-label small">Semester</label>
+              <select id="ex_sem" name="semester_id" class="form-select form-select-sm" required>
+                {% for s in semesters %}<option value="{{ s.id }}">{{ s.code }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="ex_start" class="form-label small">Start Date</label>
+              <input type="date" id="ex_start" name="start_date" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-6">
+              <label for="ex_end" class="form-label small">End Date</label>
+              <input type="date" id="ex_end" name="end_date" class="form-control form-control-sm" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-outline-primary btn-sm w-100">Create Examination</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="registry-card">
+  <div class="registry-card-header"><span class="fw-semibold">Documented Grading Scale</span></div>
+  <div class="registry-card-body py-2">
+    <div class="d-flex flex-wrap gap-3 small">
+      {% for min_pct, letter, pts, label in grading_scale %}
+        <span><strong class="font-mono">{{ letter }}</strong> (&ge;{{ min_pct|int }}%, {{ pts }} pts — {{ label }})</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Timetable{% endblock %}
+{% block page_kicker %}Class Schedules &amp; Conflict Detection{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Academic Timetable</h1>
+    <p class="text-muted mb-0">Classroom and faculty conflict detection prevents overlapping schedules.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="{% if current_user.has_role('admin') %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="registry-card mb-3">
+      <div class="registry-card-body py-2">
+        <form method="get" class="row g-2 align-items-center">
+          <div class="col-md-4">
+            <select name="day" class="form-select form-select-sm" aria-label="Filter by day">
+              <option value="">All Days (Mon–Sat)</option>
+              {% for d_num, d_name in day_names.items() %}
+                <option value="{{ d_num }}" {% if day_filter == d_num %}selected{% endif %}>{{ d_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% if not current_user.has_role('student') %}
+          <div class="col-md-5">
+            <select name="faculty_id" class="form-select form-select-sm" aria-label="Filter by faculty">
+              <option value="">All Faculty</option>
+              {% for f in faculty_list %}
+                <option value="{{ f.id }}" {% if faculty_filter == f.id %}selected{% endif %}>{{ f.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="col-md-3 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+            <a href="{{ url_for('timetable.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="registry-card">
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Day</th>
+              <th>Time</th>
+              <th>Course</th>
+              <th>Room</th>
+              <th>Faculty</th>
+              {% if current_user.has_role('admin') %}<th class="text-end">Action</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for slot in slots %}
+            <tr>
+              <td class="fw-semibold">{{ slot.day_name }}</td>
+              <td class="font-mono small">{{ slot.start_time.strftime('%H:%M') }}–{{ slot.end_time.strftime('%H:%M') }}</td>
+              <td>
+                <span class="font-mono fw-semibold">{{ slot.offering.course.code }}</span>
+                <span class="text-muted small">({{ slot.offering.section }})</span>
+                <div class="small text-muted">{{ slot.offering.course.title }}</div>
+              </td>
+              <td class="font-mono">{{ slot.classroom.room_code }}</td>
+              <td>{{ slot.offering.faculty.full_name }}</td>
+              {% if current_user.has_role('admin') %}
+              <td class="text-end">
+                <form method="post" action="{{ url_for('timetable.delete_slot', slot_id=slot.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No timetable slots scheduled for this view.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% if current_user.has_role('admin') %}
+  <div class="col-lg-4">
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Schedule Class Slot</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('timetable.create_slot') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2">
+            <label for="t_off" class="form-label small">Course Offering</label>
+            <select id="t_off" name="offering_id" class="form-select form-select-sm" required>
+              {% for off in offerings %}
+                <option value="{{ off.id }}">{{ off.course.code }} ({{ off.section }}) — {{ off.faculty.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="t_room" class="form-label small">Classroom</label>
+            <select id="t_room" name="classroom_id" class="form-select form-select-sm" required>
+              {% for r in classrooms %}
+                <option value="{{ r.id }}">{{ r.room_code }} ({{ r.building }}, cap {{ r.capacity }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label for="t_day" class="form-label small">Day of Week</label>
+            <select id="t_day" name="day_of_week" class="form-select form-select-sm" required>
+              {% for d_num, d_name in day_names.items() %}
+                <option value="{{ d_num }}">{{ d_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="t_start" class="form-label small">Start Time</label>
+              <input type="time" id="t_start" name="start_time" class="form-control form-control-sm" value="09:00" required>
+            </div>
+            <div class="col-6">
+              <label for="t_end" class="form-label small">End Time</label>
+              <input type="time" id="t_end" name="end_time" class="form-control form-control-sm" value="10:00" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Check Conflicts &amp; Schedule</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}SQL Concepts Explorer{% endblock %}
+{% block page_kicker %}DBMS Demonstration{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h3 fw-bold mb-1">SQL Concepts Explorer</h1>
+  <p class="text-muted mb-0">Execute curated read-only SQL demonstrations against the live CampusDB database.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Demonstration Queries</span></div>
+      <div class="list-group list-group-flush">
+        {% for key, item in demos.items() %}
+        <a href="{{ url_for('reports.sql_explorer', demo=key) }}" class="list-group-item list-group-item-action {% if key == demo_key %}active{% endif %}">
+          <div class="fw-semibold small">{{ item.title }}</div>
+          <div class="small {% if key == demo_key %}text-white-50{% else %}text-muted{% endif %}">{{ item.concept }}</div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="registry-card mb-4">
+      <div class="registry-card-header">
+        <span class="fw-semibold">{{ selected_demo.title }}</span>
+        <span class="badge bg-light text-dark border">{{ selected_demo.concept }}</span>
+      </div>
+      <div class="registry-card-body">
+        <pre class="sql-pre"><code>{{ selected_demo.sql }}</code></pre>
+      </div>
+    </div>
+
+    <div class="registry-card">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Query Output ({{ rows|length }} rows)</span>
+      </div>
+      {% if error_msg %}
+        <div class="p-3 text-danger">{{ error_msg }}</div>
+      {% else %}
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              {% for col in columns %}
+              <th class="font-mono">{{ col }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              {% for cell in row %}
+              <td class="font-mono small">{{ cell }}</td>
+              {% endfor %}
+            </tr>
+            {% else %}
+            <tr><td colspan="{{ columns|length or 1 }}" class="text-center text-muted py-4">Query returned 0 rows.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

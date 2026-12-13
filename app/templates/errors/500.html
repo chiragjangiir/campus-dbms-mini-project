@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}500 Server Error{% endblock %}
+{% block content %}
+<div class="registry-card p-5 text-center my-4">
+  <h1 class="h3 fw-bold mb-2">500 — Unexpected Error</h1>
+  <p class="text-muted mb-4">The database transaction was safely rolled back. Please try again or contact the administrator.</p>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary">Return to Dashboard</a>
+</div>
+{% endblock %}

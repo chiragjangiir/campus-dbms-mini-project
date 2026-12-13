@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block auth_content %}
+<div class="registry-card p-4 p-md-5" style="width: 100%; max-width: 440px;">
+  <div class="d-flex align-items-center gap-2 mb-4">
+    <span class="brand-mark">C</span>
+    <div>
+      <h1 class="h4 fw-bold mb-0">CampusDB</h1>
+      <small class="text-muted">Academic Management System</small>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} py-2 px-3 small" role="alert">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <form method="post" action="{{ url_for('auth.login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3">
+      <label for="identifier" class="form-label fw-medium">Username or Email</label>
+      <input type="text" class="form-control" id="identifier" name="identifier" required autofocus autocomplete="username" placeholder="e.g. admin or 24cse1001">
+    </div>
+    <div class="mb-3">
+      <label for="password" class="form-label fw-medium">Password</label>
+      <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+    </div>
+    <div class="form-check mb-4">
+      <input class="form-check-input" type="checkbox" id="remember" name="remember">
+      <label class="form-check-label text-muted" for="remember">Keep me signed in for this session</label>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 fw-semibold">Sign In to CampusDB</button>
+  </form>
+
+  <div class="mt-4 pt-3 border-top text-muted small" style="border-color: var(--border-hairline) !important;">
+    <div class="fw-semibold text-dark mb-1">Local Demo Setup</div>
+    <div>Run <code>python scripts/seed_data.py</code> to initialize demo accounts. See <code>README.md</code> for setup instructions.</div>
+  </div>
+</div>
+{% endblock %}

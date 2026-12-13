@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_kicker %}Student Portal{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ student.full_name }}</h1>
+    <p class="text-muted mb-0">
+      Roll No: <code class="fw-semibold">{{ student.roll_number }}</code> &middot;
+      {{ student.program.name }} &middot; Semester {{ student.current_semester }}
+    </p>
+  </div>
+  <a href="{{ url_for('students.view_student', student_id=student.id) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-person-vcard me-1"></i>Full Academic Profile
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="registry-card h-100">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Course Attendance Summary</span>
+        <a href="{{ url_for('timetable.index') }}" class="btn btn-sm btn-outline-secondary">My Timetable</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th class="text-end">Attended / Total</th>
+              <th class="text-end">Percentage</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in attendance_summary %}
+            <tr>
+              <td>
+                <span class="font-mono fw-semibold">{{ row.course.code }}</span>
+                <div class="small text-muted">{{ row.course.title }}</div>
+              </td>
+              <td class="text-end tabular-nums">{{ row.attended }} / {{ row.total }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ row.percentage }}%</td>
+              <td>
+                {% if row.total > 0 and row.percentage < 75.0 %}
+                  <span class="badge bg-danger">Shortage (&lt;75%)</span>
+                {% else %}
+                  <span class="badge bg-success">Eligible</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No active course enrollments.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="registry-card h-100">
+      <div class="registry-card-header">
+        <span class="fw-semibold">Recent Examination Marks</span>
+        <a href="{{ url_for('examinations.index') }}" class="btn btn-sm btn-outline-secondary">All Results</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Assessment</th>
+              <th class="text-end">Score</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in recent_marks %}
+            <tr>
+              <td>
+                <div class="fw-medium">{{ m.assessment.offering.course.code }} — {{ m.assessment.title }}</div>
+                <small class="text-muted">{{ m.assessment.examination.name }}</small>
+              </td>
+              <td class="text-end tabular-nums">{{ m.marks_obtained }} / {{ m.assessment.max_marks }}</td>
+              <td><span class="badge bg-primary">{{ m.grade }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-4">No marks recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

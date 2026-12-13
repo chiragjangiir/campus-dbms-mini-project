@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Semesters &amp; Classrooms{% endblock %}
+{% block page_kicker %}Academic Calendar &amp; Infrastructure{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h3 fw-bold mb-1">Semesters &amp; Classrooms</h1>
+  <p class="text-muted mb-0">Configure academic terms and physical lecture/lab rooms.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="registry-card mb-4">
+      <div class="registry-card-header"><span class="fw-semibold">Academic Semesters</span></div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Name</th>
+              <th>Dates</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in semesters %}
+            <tr>
+              <td class="font-mono fw-semibold">{{ s.code }}</td>
+              <td>{{ s.name }}</td>
+              <td class="font-mono small">{{ s.start_date }} to {{ s.end_date }}</td>
+              <td>
+                {% if s.is_current %}
+                  <span class="badge bg-success">Current</span>
+                {% else %}
+                  <span class="badge bg-light text-dark border">Archived</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Classrooms &amp; Labs</span></div>
+      <div class="table-responsive">
+        <table class="table table-registry">
+          <thead>
+            <tr>
+              <th>Room Code</th>
+              <th>Building</th>
+              <th>Type</th>
+              <th class="text-end">Capacity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in classrooms %}
+            <tr>
+              <td class="font-mono fw-semibold">{{ r.room_code }}</td>
+              <td>{{ r.building }}</td>
+              <td class="text-capitalize">{{ r.room_type }}</td>
+              <td class="text-end tabular-nums">{{ r.capacity }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="registry-card mb-4">
+      <div class="registry-card-header"><span class="fw-semibold">Add Semester</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('admin.semesters') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2 mb-2">
+            <div class="col-5">
+              <label for="sem_code" class="form-label small">Code</label>
+              <input type="text" id="sem_code" name="code" class="form-control form-control-sm" required placeholder="2027-EVEN">
+            </div>
+            <div class="col-7">
+              <label for="sem_year" class="form-label small">Academic Year</label>
+              <input type="text" id="sem_year" name="academic_year" class="form-control form-control-sm" required placeholder="2026-27">
+            </div>
+          </div>
+          <div class="mb-2">
+            <label for="sem_name" class="form-label small">Name</label>
+            <input type="text" id="sem_name" name="name" class="form-control form-control-sm" required placeholder="Even Semester 2026-27">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-4">
+              <label for="term_number" class="form-label small">Term #</label>
+              <input type="number" id="term_number" name="term_number" class="form-control form-control-sm" min="1" max="12" value="6" required>
+            </div>
+            <div class="col-4">
+              <label for="start_date" class="form-label small">Start Date</label>
+              <input type="date" id="start_date" name="start_date" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-4">
+              <label for="end_date" class="form-label small">End Date</label>
+              <input type="date" id="end_date" name="end_date" class="form-control form-control-sm" required>
+            </div>
+          </div>
+          <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" id="is_current" name="is_current">
+            <label class="form-check-label small" for="is_current">Set as active semester</label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Create Semester</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="registry-card">
+      <div class="registry-card-header"><span class="fw-semibold">Add Classroom</span></div>
+      <div class="registry-card-body">
+        <form method="post" action="{{ url_for('admin.create_classroom') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label for="room_code" class="form-label small">Room Code</label>
+              <input type="text" id="room_code" name="room_code" class="form-control form-control-sm" required placeholder="AB2-204">
+            </div>
+            <div class="col-6">
+              <label for="room_type" class="form-label small">Type</label>
+              <select id="room_type" name="room_type" class="form-select form-select-sm">
+                <option value="lecture">Lecture</option>
+                <option value="lab">Lab</option>
+                <option value="seminar">Seminar</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-8">
+              <label for="building" class="form-label small">Building</label>
+              <input type="text" id="building" name="building" class="form-control form-control-sm" required placeholder="Academic Block 2">
+            </div>
+            <div class="col-4">
+              <label for="capacity" class="form-label small">Capacity</label>
+              <input type="number" id="capacity" name="capacity" class="form-control form-control-sm" min="1" value="60" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Add Classroom</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

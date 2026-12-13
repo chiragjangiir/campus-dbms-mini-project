@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_kicker %}Administration{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">System Audit Logs</h1>
+    <p class="text-muted mb-0">Non-sensitive ledger of administrative and academic state changes.</p>
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <select name="action" class="form-select form-select-sm" aria-label="Filter by action">
+      <option value="">All Actions</option>
+      {% for act in actions %}
+        <option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>
+      {% endfor %}
+    </select>
+    <select name="entity" class="form-select form-select-sm" aria-label="Filter by entity">
+      <option value="">All Entities</option>
+      {% for ent in entities %}
+        <option value="{{ ent }}" {% if entity_filter == ent %}selected{% endif %}>{{ ent }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
+  </form>
+</div>
+
+<div class="registry-card">
+  <div class="table-responsive">
+    <table class="table table-registry">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Entity</th>
+          <th>Details</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="font-mono small text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td class="font-mono">{{ log.username }}</td>
+          <td><span class="badge bg-light text-dark border">{{ log.action }}</span></td>
+          <td>{{ log.entity_type }}{% if log.entity_id %} <code class="small">#{{ log.entity_id }}</code>{% endif %}</td>
+          <td class="small">{{ log.details }}</td>
+          <td class="font-mono small text-muted">{{ log.ip_address or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No audit entries match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
